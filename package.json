@@ -12,7 +12,8 @@
     "start": "node scripts/serve.mjs",
     "start:detached": "node scripts/launch.mjs",
     "pretest": "npm run build",
-    "format": "prettier --write src tests scripts docs *.md *.json index.html .github/workflows/ci.yml"
+    "format": "prettier --write src tests scripts docs *.md *.json index.html .github/workflows/ci.yml",
+    "coverage": "node tools/coverage/run.mjs"
   },
   "devDependencies": {
     "@types/jsdom": "30.0.0",
