@@ -43,6 +43,20 @@ test('field guide focus, confirmed setup replacement, drills, concession, and re
  key('Tab',true);assert.equal(active.dataset.drill,'defense');
  key('Tab');assert.equal(active.id,'close');
  key('Escape');assert.equal(active.id,'help');assert.doesNotMatch(html,/aria-modal="true"/);
+ const square=(i)=>'[data-pos="'+i+'"]';
+ const boardKey=(i,key)=>app.querySelector(square(i)).onkeydown({key,preventDefault(){}});
+ click('#shuffle');
+ const order=()=>JSON.parse(saved).pieces.filter(p=>p.side==='player').map(p=>[p.id,p.pos]);
+ let before=order();
+ const a=before.find(([,i])=>i===36),b=before.find(([,i])=>i===37);
+ assert.ok(a&&b);
+ click(square(0));assert.deepEqual(order(),before,'enemy court is not part of setup');
+ click(square(36));boardKey(36,'ArrowLeft');assert.equal(active.dataset.pos,'36','left edge does not wrap rows');
+ boardKey(36,'ArrowRight');assert.equal(active.dataset.pos,'37');
+ boardKey(37,'Escape');assert.equal(active.dataset.pos,'37');
+ click(square(36));click(square(37));
+ assert.equal(order().find(([id])=>id===a[0])[1],37);
+ assert.equal(order().find(([id])=>id===b[0])[1],36);
  click('#start');assert.equal(JSON.parse(saved).phase,'player');
  click('#new');assert.equal(active.id,'replace');
  click('#back');assert.equal(JSON.parse(saved).phase,'player');
@@ -51,5 +65,16 @@ test('field guide focus, confirmed setup replacement, drills, concession, and re
  click('#concede');assert.equal(active.id,'yield');
  click('#keep');assert.equal(JSON.parse(saved).phase,'player');
  click('#concede');click('#yield');assert.equal(JSON.parse(saved).winner,'ai');
+ const snapshot=saved;
+ click(square(6));assert.equal(saved,snapshot,'inspection after surrender cannot replay a move');
  click('#rematch');assert.equal(JSON.parse(saved).phase,'setup');
+ // Follow the training board through a real move, then cancel the pending AI by replacing it.
+ click('#help');click('[data-drill="sapper"]');
+ click(square(6));click(square(6));assert.equal(JSON.parse(saved).phase,'player');
+ click(square(6));click(square(7));
+ const afterMove=JSON.parse(saved);
+ assert.equal(afterMove.phase,'ai');
+ assert.equal(afterMove.pieces.find(p=>p.pos===7).side,'player');
+ click('#new');click('#replace');assert.equal(JSON.parse(saved).phase,'setup');
+
 });
