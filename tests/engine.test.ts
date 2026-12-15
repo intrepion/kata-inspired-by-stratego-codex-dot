@@ -286,3 +286,34 @@ test("opponent setup protects a rear Crown using its own Wards without revealing
       .every((p) => p.rank === null),
   );
 });
+
+test("setup-only transitions preserve identity for ongoing battles and invalid deployments", () => {
+  const draft = newGame(() => .4);
+  const invalid = {...draft,pieces:draft.pieces.slice(1)};
+  assert.equal(startBattle(invalid),invalid);
+  const player = startBattle(draft);
+  assert.equal(startBattle(player),player);
+  assert.equal(shuffleSetup(player,()=>0),player);
+  const pending = move(player,legalMoves(player)[0],"player");
+  assert.equal(pending.phase,"ai");
+  assert.deepEqual(legalMoves(pending),legalMoves(pending,"ai"));
+});
+
+test("decode rejects oversized saves, malformed pieces, duplicate occupancy and inconsistent endings", () => {
+  assert.equal(decodeSave(" ".repeat(200001)),null);
+  const corruptions: ((s: State) => void)[] = [
+    s => { s.pieces[0].pos = 19; },
+    s => { s.pieces[0].id = "anonymous"; },
+    s => { s.pieces[1].pos = s.pieces[0].pos; },
+    s => { s.pieces[1].id = s.pieces[0].id; },
+    s => { s.pieces[1].rank = s.pieces[0].rank = 0; },
+    s => { s.phase = "end"; },
+    s => { s.phase = "player"; s.winner = "player"; },
+    s => { s.phase = "ai"; s.pieces = s.pieces.filter(p => !(p.side === "ai" && p.rank===0)); },
+  ];
+  for (const mutate of corruptions) {
+    const state=newGame(()=>.4);
+    mutate(state);
+    assert.equal(decodeSave(JSON.stringify(state)),null);
+  }
+});

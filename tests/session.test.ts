@@ -57,3 +57,34 @@ test("storage errors and invalid saves leave a playable recoverable state", () =
   assert.equal(broken.state.phase, "player");
   broken.destroy();
 });
+
+test("blocked reads and no-op commits do not render or overwrite the saved match", () => {
+  let writes=0, renders=0;
+  const s = new Session({
+    getItem(){throw Error("storage unavailable");},
+    setItem(){writes++;},
+  },()=>{renders++;});
+  assert.match(s.storageMessage,/Storage unavailable/);
+  s.commit(s.state);
+  assert.equal(writes,0);
+  assert.equal(renders,0);
+  s.commit(startBattle(s.state));
+  assert.equal(writes,1);
+  assert.equal(renders,1);
+  s.destroy();
+});
+
+test("the delayed AI settles a stale turn with no legal moves exactly once", async () => {
+  const disk=storage();
+  let renders=0;
+  const s=new Session(disk,()=>{renders++;},1);
+  const base=startBattle(newGame(()=>.4));
+  s.commit({...base,phase:"ai",pieces:base.pieces.filter(p=>p.side==="player"||p.rank===0||p.rank===7)});
+  await delay(40);
+  assert.equal(s.state.phase,"end");
+  assert.equal(s.state.winner,"player");
+  assert.match(s.state.reason,/no legal moves/);
+  assert.equal(renders,2);
+  assert.equal(JSON.parse(disk.getItem(SAVE_KEY)!).winner,"player");
+  s.destroy();
+});
