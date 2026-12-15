@@ -43,6 +43,8 @@ test('field guide focus, confirmed setup replacement, drills, concession, and re
  key('Tab',true);assert.equal(active.dataset.drill,'defense');
  key('Tab');assert.equal(active.id,'close');
  key('Escape');assert.equal(active.id,'help');assert.doesNotMatch(html,/aria-modal="true"/);
+ click('#help');click('#close');assert.equal(active.id,'help');
+ assert.doesNotMatch(html,/aria-modal="true"/);
  const square=(i)=>'[data-pos="'+i+'"]';
  const boardKey=(i,key)=>app.querySelector(square(i)).onkeydown({key,preventDefault(){}});
  click('#shuffle');
@@ -58,6 +60,16 @@ test('field guide focus, confirmed setup replacement, drills, concession, and re
  assert.equal(order().find(([id])=>id===a[0])[1],37);
  assert.equal(order().find(([id])=>id===b[0])[1],36);
  click('#start');assert.equal(JSON.parse(saved).phase,'player');
+ const deployed=saved;
+ click(square(0));
+ assert.match(html,/<h3>Dusk veiled unit<\/h3>/);
+ assert.match(html,/Identity concealed/);
+ assert.match(html,/This unit has no legal move/);
+ click('#cancel');
+ assert.match(html,/A little knowledge goes a long way/);
+ click(square(0));click(square(18));
+ assert.match(html,/A little knowledge goes a long way/);
+ assert.equal(saved,deployed,'inspection and deselection do not save or consume a turn');
  click('#new');assert.equal(active.id,'replace');
  click('#back');assert.equal(JSON.parse(saved).phase,'player');
  click('#new');click('#replace');assert.equal(JSON.parse(saved).phase,'setup');
@@ -77,4 +89,10 @@ test('field guide focus, confirmed setup replacement, drills, concession, and re
  assert.equal(afterMove.pieces.find(p=>p.pos===7).side,'player');
  click('#new');click('#replace');assert.equal(JSON.parse(saved).phase,'setup');
 
+ click('#help');click('[data-drill="runner"]');
+ click(square(30));click(square(0));
+ assert.equal(JSON.parse(saved).winner,'player');
+ assert.match(html,/The Crown is yours/);
+ click(square(0));assert.match(html,/Publicly revealed/);
+ click(square(18));assert.match(html,/A little knowledge goes a long way/);
 });
